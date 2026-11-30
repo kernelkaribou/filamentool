@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <title>Filamentool</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="wordmark" href="/" aria-label="Filamentool home">
+      <img class="brand-icon" src="/icon.svg" alt="">
+      <span>Filament<span class="wordmark-light">ool</span></span>
+    </a>
+    <button id="theme-toggle" type="button" class="theme-toggle" aria-label="Light mode" title="Light mode">
+      <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M19.07 4.93l-1.42 1.42M6.35 17.65l-1.42 1.42"></path></svg>
+      <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"></path></svg>
+    </button>
+  </header>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <main class="layout">
+    <section class="workspace" aria-labelledby="workspace-title">
+      <div class="workspace-toolbar">
+        <h1 id="workspace-title" class="sr-only">Printers</h1>
+        <div id="printer-picker" class="printer-picker"></div>
+        <a class="inventory-jump" href="#inventory-title">Filaments</a>
+      </div>
+      <div id="printer-workspace"><p class="loading">Loading printers...</p></div>
+    </section>
+    <aside class="inventory" aria-label="Filaments">
+      <div class="section-heading">
+        <h2 id="inventory-title" tabindex="-1">Filaments</h2>
+        <div class="inventory-controls">
+          <button id="add-filament" class="primary compact" data-mutation>+ Add</button>
+          <button id="inventory-toggle" type="button" class="inventory-toggle" aria-label="Collapse filaments" title="Collapse filaments" aria-expanded="true" aria-controls="inventory-body">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path>
+              <path class="collapse-arrow" d="M17 9l-3 3 3 3"></path><path class="expand-arrow" d="M14 9l3 3-3 3"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="inventory-body">
+      <label class="search-label"><span class="sr-only">Search filaments</span>
+        <input id="search" type="search" placeholder="Search brand, material, color, notes..." autocomplete="off">
+      </label>
+      <div class="filters">
+        <label><span id="brand-filter-label">Brand</span><select id="brand-filter" aria-labelledby="brand-filter-label"><option value="">All brands</option></select></label>
+        <label><span id="material-filter-label">Material</span><select id="material-filter" aria-labelledby="material-filter-label"><option value="">All materials</option></select></label>
+        <label><span id="stock-filter-label">Stock</span><select id="stock-filter" aria-labelledby="stock-filter-label"><option value="">All stock</option><option value="in">In stock</option><option value="out">Out of stock</option></select></label>
+      </div>
+      <div class="list-caption"><span id="inventory-count">Loading inventory...</span><button id="clear-filters" class="text-button">Clear filters</button></div>
+      <div id="inventory-drop" class="inventory-drop" aria-label="Drop a loaded filament here to unload it">
+        <div id="filament-list" class="filament-list"></div>
+        <p class="drop-hint">Drop here to unload</p>
+      </div>
+      </div>
+    </aside>
+  </main>
+  <dialog id="edit-dialog" aria-labelledby="dialog-title">
+    <form id="edit-form">
+      <div class="dialog-heading"><h2 id="dialog-title"></h2></div>
+      <div id="form-fields"></div>
+      <p id="form-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-footer"><button type="button" id="delete-printer" class="delete-link" data-mutation hidden>Delete printer</button><button type="button" id="cancel-dialog" class="quiet">Close</button><button id="save-dialog" type="submit" class="primary" data-mutation>Save</button></div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Confirm change</h2>
+    <p id="confirm-message"></p>
+    <div class="dialog-footer"><button id="confirm-cancel" class="quiet">Cancel</button><button id="confirm-accept" class="danger">Confirm</button></div>
+  </dialog>
+</body>
+</html>

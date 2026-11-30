@@ -1,0 +1,12 @@
+services:
+  filamentool:
+    image: ghcr.io/your-github-owner/your-repository:latest
+    container_name: filamentool
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+    volumes:
+      - ./data:/data

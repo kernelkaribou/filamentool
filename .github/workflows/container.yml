@@ -1,0 +1,91 @@
+name: Publish container
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm test
+
+  smoke-test:
+    name: Test ${{ matrix.platform }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          load: true
+          tags: filamentool-test:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Check ownership and persistent data
+        shell: bash
+        run: |
+          set -euo pipefail
+          data="$RUNNER_TEMP/filamentool-data"
+          mkdir -p "$data"
+          trap 'docker rm -f filamentool-smoke >/dev/null 2>&1 || true' EXIT
+          docker run -d --name filamentool-smoke -p 127.0.0.1::3000 \
+            -e PUID=1234 -e PGID=2345 -v "$data:/data" filamentool-test:local
+          port="$(docker port filamentool-smoke 3000/tcp | cut -d: -f2)"
+          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/api/health"
+          curl -fsS -X POST "http://127.0.0.1:$port/api/printers" \
+            -H 'Content-Type: application/json' \
+            -d '{"expectedRevision":0,"make":"Smoke","model":"Test","nickname":""}'
+          test "$(stat -c '%u:%g' "$data/filament-manager.sqlite")" = "1234:2345"
+          docker rm -f filamentool-smoke
+          docker run -d --name filamentool-smoke -p 127.0.0.1::3000 \
+            -e PUID=1235 -e PGID=2346 -v "$data:/data" filamentool-test:local
+          port="$(docker port filamentool-smoke 3000/tcp | cut -d: -f2)"
+          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/api/health"
+          curl -fsS "http://127.0.0.1:$port/api/state" | grep -q '"make":"Smoke"'
+          test "$(stat -c '%u:%g' "$data/filament-manager.sqlite")" = "1235:2346"
+
+  publish:
+    needs: [test, smoke-test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set image name
+        id: image
+        run: echo "name=ghcr.io/$(printf '%s' "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.image.outputs.name }}:latest
+          cache-from: type=gha
