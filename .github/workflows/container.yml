@@ -50,11 +50,19 @@ jobs:
           set -euo pipefail
           data="$RUNNER_TEMP/filamentool-data"
           mkdir -p "$data"
-          trap 'docker rm -f filamentool-smoke >/dev/null 2>&1 || true' EXIT
+          cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              docker logs filamentool-smoke || true
+              docker inspect --format 'Container status: {{.State.Status}}, exit code: {{.State.ExitCode}}' filamentool-smoke || true
+            fi
+            docker rm -f filamentool-smoke >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
           docker run -d --name filamentool-smoke -p 127.0.0.1::3000 \
             -e PUID=1234 -e PGID=2345 -v "$data:/data" filamentool-test:local
           port="$(docker port filamentool-smoke 3000/tcp | cut -d: -f2)"
-          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/api/health"
+          curl --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -fsS "http://127.0.0.1:$port/api/health"
           curl -fsS -X POST "http://127.0.0.1:$port/api/printers" \
             -H 'Content-Type: application/json' \
             -d '{"expectedRevision":0,"make":"Smoke","model":"Test","nickname":""}'
@@ -63,7 +71,7 @@ jobs:
           docker run -d --name filamentool-smoke -p 127.0.0.1::3000 \
             -e PUID=1235 -e PGID=2346 -v "$data:/data" filamentool-test:local
           port="$(docker port filamentool-smoke 3000/tcp | cut -d: -f2)"
-          curl --retry 30 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/api/health"
+          curl --retry 30 --retry-all-errors --retry-delay 1 --max-time 3 -fsS "http://127.0.0.1:$port/api/health"
           curl -fsS "http://127.0.0.1:$port/api/state" | grep -q '"make":"Smoke"'
           test "$(stat -c '%u:%g' "$data/filament-manager.sqlite")" = "1235:2346"
 
